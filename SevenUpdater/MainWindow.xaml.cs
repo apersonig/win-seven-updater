@@ -100,7 +100,11 @@ namespace SevenUpdater
                 ButtonBrowseOutputDirectory.Click += (s, e) => ExecuteSafe(() => SelectDirectory(_appSettings.OutputDirectory, path => _appSettings.OutputDirectory = path));
 
                 ButtonStart.Click += ButtonStart_Click;
-                ButtonCancel.Click += (s, e) => CommandQueue.Cancel();
+                ButtonCancel.Click += (s, e) =>
+                {
+                    _toolsCts?.Cancel();
+                    CommandQueue.Cancel();
+                };
                 ButtonCleanup.Click += ButtonCleanup_Click;
                 ButtonOpenOutput.Click += (s, e) => ExecuteSafe(() =>
                 {
@@ -142,6 +146,8 @@ namespace SevenUpdater
 
             try
             {
+                await EnsureToolsAsync();
+
                 BuildOptions options = ValidateAndCollectOptions();
                 if (options == null)
                 {
@@ -178,11 +184,82 @@ namespace SevenUpdater
                     result == PipelineResult.Completed ? LogLevel.Success : result == PipelineResult.Canceled ? LogLevel.Warning : LogLevel.Error);
                 ShowResult(result, options.OutputIsoPath);
             }
+            catch (OperationCanceledException)
+            {
+                Logger.Warn("Cancelled.");
+            }
             catch (Exception ex)
             {
                 Logger.Error(Logger.Describe(ex));
                 ShowError(Logger.Describe(ex));
             }
+        }
+
+        private CancellationTokenSource _toolsCts;
+
+        /// <summary>Downloads whichever required helper tools are missing next to the program.</summary>
+        private async Task EnsureToolsAsync()
+        {
+            var selectedDrivers = ComboBoxDriversDirectory.SelectedItem as CustomComboBoxItem;
+            bool usesDrivers = selectedDrivers != null && !string.IsNullOrEmpty(selectedDrivers.FullPath);
+            bool usesAcpi = _appSettings.IncludeModdedAcpi;
+            bool checksUpdates = _appSettings.IncludeUpdates && _appSettings.CheckForUpdaterPackUpdates;
+
+            bool needSevenZip = (usesDrivers || usesAcpi) && !File.Exists(AppPaths.SevenZipExe);
+            bool needOscdimg = !File.Exists(AppPaths.OscdimgExe);
+            bool needChecker = checksUpdates && !File.Exists(AppPaths.UpdatePackCheckerExe);
+            if (!needSevenZip && !needOscdimg && !needChecker)
+            {
+                return;
+            }
+
+            _toolsCts = new CancellationTokenSource();
+            CancellationToken ct = _toolsCts.Token;
+            SetBusy(true);
+            try
+            {
+                if (needSevenZip)
+                {
+                    await TryDownloadAsync("7za.exe", () => ToolDownloader.DownloadSevenZipAsync(ct));
+                }
+                if (needChecker)
+                {
+                    await TryDownloadAsync("UpdatePack7R2+.exe", () => ToolDownloader.DownloadUpdatePackCheckerAsync(ct));
+                }
+                if (needOscdimg)
+                {
+                    await TryDownloadAsync("oscdimg.exe", () => ToolDownloader.GetOscdimgAsync(ConfirmAdkInstall, ct));
+                }
+            }
+            finally
+            {
+                SetBusy(false);
+                _toolsCts.Dispose();
+                _toolsCts = null;
+            }
+        }
+
+        private static async Task TryDownloadAsync(string name, Func<Task> download)
+        {
+            try
+            {
+                await download();
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // Not fatal here: the validation that follows reports whatever is still missing.
+                Logger.Error($"Could not get {name}: {Logger.Describe(ex)}");
+            }
+        }
+
+        private bool ConfirmAdkInstall()
+        {
+            return Confirm("oscdimg.exe is needed to create the ISO. It is part of the Windows ADK, which is not installed on this PC.\n\n" +
+                           "Install only the ADK Deployment Tools now (a download of roughly 100 MB from Microsoft) and copy oscdimg.exe from it?");
         }
 
         private BuildOptions ValidateAndCollectOptions()
@@ -262,7 +339,7 @@ namespace SevenUpdater
             }
             if (missingTools.Count > 0)
             {
-                ShowError("Required files are missing:\n\n" + string.Join("\n", missingTools));
+                ShowError("Required files are missing and could not be downloaded automatically:\n\n" + string.Join("\n", missingTools) + "\n\nSee the log for details.");
                 return null;
             }
 
