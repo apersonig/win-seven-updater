@@ -113,6 +113,9 @@ namespace SevenUpdater
                     FileUtils.OpenFolderAndSelect(folder);
                 });
 
+                ButtonRefreshDrivers.Click += (s, e) => ExecuteSafe(LoadDrivers);
+                ButtonInstalledDrivers.Click += (s, e) => ExecuteSafe(() => new InstalledDriversWindow { Owner = this }.ShowDialog());
+
                 LoadDrivers();
                 SetBusy(false);
                 Logger.Log("Ready.");
@@ -744,16 +747,35 @@ namespace SevenUpdater
 
         #region Helpers
 
+        /// <summary>Creates the drivers folder next to the program if it is missing. Never fatal: the folder is optional.</summary>
+        private static void EnsureDriversDirectory()
+        {
+            try
+            {
+                Directory.CreateDirectory(AppPaths.DriversDirectory);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Could not create {AppPaths.DriversDirectory}: {ex.Message}");
+            }
+        }
+
+        /// <summary>(Re)fills the driver list from the drivers folder, keeping the current selection when it still exists.</summary>
         private void LoadDrivers()
         {
+            EnsureDriversDirectory();
+
+            string wanted = (ComboBoxDriversDirectory.SelectedItem as CustomComboBoxItem)?.Label ?? _appSettings.Drivers;
+
             ComboBoxDriversDirectory.DisplayMemberPath = "Label";
+            ComboBoxDriversDirectory.Items.Clear();
             ComboBoxDriversDirectory.Items.Add(new CustomComboBoxItem { Label = "None", FullPath = "" });
 
             foreach (string driver in FileUtils.GetArchiveFiles(AppPaths.DriversDirectory))
             {
                 string driverLabel = Path.GetFileNameWithoutExtension(driver);
                 ComboBoxDriversDirectory.Items.Add(new CustomComboBoxItem { Label = driverLabel, FullPath = driver });
-                if (string.Equals(_appSettings.Drivers, driverLabel, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(wanted, driverLabel, StringComparison.OrdinalIgnoreCase))
                 {
                     ComboBoxDriversDirectory.SelectedIndex = ComboBoxDriversDirectory.Items.Count - 1;
                 }
@@ -767,6 +789,10 @@ namespace SevenUpdater
             if (ComboBoxDriversDirectory.Items.Count == 1)
             {
                 Logger.Log($"No driver packs found in {AppPaths.DriversDirectory}.");
+            }
+            else
+            {
+                Logger.Log($"Found {ComboBoxDriversDirectory.Items.Count - 1} driver pack(s) in {AppPaths.DriversDirectory}.");
             }
         }
 

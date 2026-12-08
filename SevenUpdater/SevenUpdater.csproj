@@ -75,6 +75,7 @@
     <Reference Include="System" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
     <Reference Include="Microsoft.CSharp" />
@@ -95,6 +96,10 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Compile Include="UpdatesHelper.cs" />
+    <Page Include="InstalledDriversWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -108,6 +113,11 @@
     <Compile Include="CommandQueue.cs" />
     <None Include="CommandQueue.cs-" />
     <Compile Include="DismHelper.cs" />
+    <Compile Include="DriverInventory.cs" />
+    <Compile Include="InstalledDriversWindow.xaml.cs">
+      <DependentUpon>InstalledDriversWindow.xaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="FileUtils.cs" />
     <Compile Include="IsoHelper.cs" />
     <Compile Include="Logger.cs" />

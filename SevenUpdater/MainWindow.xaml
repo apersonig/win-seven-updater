@@ -88,8 +88,12 @@
                                 <local:PathIcon Data="{StaticResource IconNetworkInterfaceCard}" Width="20" Height="20" Margin="5 0 0 0" />
                                 <Label x:Name="LabelDriversDirectory" Content="Drivers" Margin="5" Target="{Binding ElementName=ComboBoxDriversDirectory}" />
                             </StackPanel>
-                            <ComboBox x:Name="ComboBoxDriversDirectory" Grid.Column="0" Grid.Row="7" Margin="5,2,5,2" Grid.ColumnSpan="2" SelectionChanged="ComboBoxDriversDirectory_SelectionChanged"
+                            <Button x:Name="ButtonInstalledDrivers" Grid.Column="1" Grid.Row="6" Content="Installed" Margin="5,2,5,2" MinWidth="60"
+                                    ToolTip="Show the drivers installed on this PC." />
+                            <ComboBox x:Name="ComboBoxDriversDirectory" Grid.Column="0" Grid.Row="7" Margin="5,2,5,2" SelectionChanged="ComboBoxDriversDirectory_SelectionChanged"
                                       ToolTip="Driver pack from the 'drivers' folder next to the program, injected into the image." />
+                            <Button x:Name="ButtonRefreshDrivers" Grid.Column="1" Grid.Row="7" Content="Refresh" Margin="5,2,5,2" MinWidth="60"
+                                    ToolTip="Rescan the 'drivers' folder for driver packs." />
 
                             <CheckBox x:Name="CheckBoxIncludeUpdates" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="8" Margin="5,2,5,2" Content="Include updates" IsChecked="{Binding IncludeUpdates}"
                                       ToolTip="Integrate the newest UpdatePack7R2 from the 'updates' folder. This is the slowest step." />
