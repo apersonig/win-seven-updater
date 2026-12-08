@@ -114,7 +114,11 @@ namespace SevenUpdater
                 });
 
                 ButtonRefreshDrivers.Click += (s, e) => ExecuteSafe(LoadDrivers);
-                ButtonInstalledDrivers.Click += (s, e) => ExecuteSafe(() => new InstalledDriversWindow { Owner = this }.ShowDialog());
+                ButtonInstalledDrivers.Click += (s, e) => ExecuteSafe(() =>
+                {
+                    new InstalledDriversWindow { Owner = this }.ShowDialog();
+                    LoadDrivers(); // the window can add a pulled driver pack
+                });
 
                 LoadDrivers();
                 SetBusy(false);

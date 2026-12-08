@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Management;
@@ -19,6 +19,70 @@ namespace SevenUpdater
 
         public bool IsMicrosoft =>
             (Manufacturer ?? string.Empty).IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>
+        /// Third-party drivers live in the driver store as oemNN.inf. Those are the only ones pnputil can export;
+        /// built-in drivers keep their original INF name.
+        /// </summary>
+        public bool IsExportable =>
+            !IsMicrosoft && System.Text.RegularExpressions.Regex.IsMatch(InfName ?? string.Empty, @"^oem\d+\.inf$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    }
+
+    /// <summary>Hardware groups used to pick out the drivers that matter for a Windows 7 install.</summary>
+    internal static class DriverCategories
+    {
+        public const string Important = "Important";
+        public const string Gpu = "GPU";
+        public const string CpuChipset = "CPU / chipset";
+        public const string Network = "Network";
+        public const string Storage = "Storage";
+        public const string Usb = "USB controllers";
+        public const string Audio = "Audio";
+        public const string All = "All";
+
+        public static readonly string[] Names = { Important, Gpu, CpuChipset, Network, Storage, Usb, Audio, All };
+
+        private static readonly string[] ChipsetWords =
+        {
+            "chipset", "management engine", "serial io", "smbus", "thermal", "gpio", "i2c", "platform",
+            "processor", "lpc", "pci express", "host bridge", "power management", "gna", "imaging"
+        };
+
+        private static readonly string[] StorageWords = { "nvme", "raid", "sata", "ahci", "rapid storage", "storage" };
+        private static readonly string[] UsbWords = { "xhci", "usb 3", "extensible host", "host controller", "usb3" };
+
+        public static bool Matches(InstalledDriver d, string category)
+        {
+            switch (category)
+            {
+                case Gpu: return IsGpu(d);
+                case CpuChipset: return IsCpuChipset(d);
+                case Network: return IsNetwork(d);
+                case Storage: return IsStorage(d);
+                case Usb: return IsUsb(d);
+                case Audio: return Is(d, "MEDIA");
+                case Important: return IsGpu(d) || IsCpuChipset(d) || IsNetwork(d) || IsStorage(d) || IsUsb(d);
+                default: return true;
+            }
+        }
+
+        private static bool IsGpu(InstalledDriver d) => Is(d, "DISPLAY");
+        private static bool IsNetwork(InstalledDriver d) => Is(d, "NET");
+
+        private static bool IsCpuChipset(InstalledDriver d) =>
+            Is(d, "PROCESSOR") || (Is(d, "SYSTEM") && HasWord(d.DeviceName, ChipsetWords));
+
+        private static bool IsStorage(InstalledDriver d) =>
+            Is(d, "SCSIADAPTER") || Is(d, "HDC") || (Is(d, "SYSTEM") && HasWord(d.DeviceName, StorageWords));
+
+        private static bool IsUsb(InstalledDriver d) =>
+            Is(d, "USB") && HasWord(d.DeviceName, UsbWords);
+
+        private static bool Is(InstalledDriver d, string deviceClass) =>
+            string.Equals(d.DeviceClass, deviceClass, StringComparison.OrdinalIgnoreCase);
+
+        private static bool HasWord(string name, string[] words) =>
+            !string.IsNullOrEmpty(name) && words.Any(w => name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
     internal static class DriverInventory

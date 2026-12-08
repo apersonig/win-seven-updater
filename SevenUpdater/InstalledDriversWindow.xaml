@@ -1,4 +1,4 @@
-<local:ThemedWindow x:Class="SevenUpdater.InstalledDriversWindow"
+﻿<local:ThemedWindow x:Class="SevenUpdater.InstalledDriversWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:SevenUpdater"
@@ -9,7 +9,7 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResize"
         Title="Installed drivers" Height="560" Width="860" MinHeight="320" MinWidth="640"
-        Loaded="Window_Loaded">
+        Loaded="Window_Loaded" Closing="Window_Closing">
     <Border BorderThickness="0" Style="{DynamicResource PanelStyles}" Padding="5">
         <Grid>
             <Grid.RowDefinitions>
@@ -30,9 +30,14 @@
                         ToolTip="Read the installed drivers again." />
             </Grid>
 
-            <CheckBox x:Name="CheckBoxHideMicrosoft" Grid.Row="1" Margin="5,2,5,6" Content="Hide Microsoft drivers"
-                      Checked="Filter_Changed" Unchecked="Filter_Changed"
-                      ToolTip="Hide drivers published by Microsoft, which leaves the vendor drivers that are worth packing for the image." />
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,2,0,6">
+                <Label Content="Category" Margin="5,0,0,0" VerticalAlignment="Center" Target="{Binding ElementName=ComboBoxCategory}" />
+                <ComboBox x:Name="ComboBoxCategory" Margin="5,0,5,0" MinWidth="150" SelectionChanged="Filter_Changed"
+                          ToolTip="Show only one kind of hardware. 'Important' covers GPU, CPU / chipset, network, storage and USB controllers." />
+                <CheckBox x:Name="CheckBoxHideMicrosoft" Margin="10,0,5,0" VerticalAlignment="Center" Content="Hide Microsoft drivers"
+                          Checked="Filter_Changed" Unchecked="Filter_Changed"
+                          ToolTip="Hide drivers published by Microsoft, which leaves the vendor drivers that are worth packing for the image." />
+            </StackPanel>
 
             <Grid Grid.Row="2">
                 <Grid.RowDefinitions>
@@ -88,7 +93,11 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="TextBlockCount" Grid.Column="0" Margin="5" VerticalAlignment="Center" Text="Reading drivers..." TextTrimming="CharacterEllipsis" />
-                <Button Grid.Column="1" Content="Close" Margin="5" MinWidth="60" IsCancel="True" Style="{DynamicResource AccentButtonStyle}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="ButtonPull" Content="Pull to drivers folder" Margin="5" MinWidth="60" Click="ButtonPull_Click"
+                            ToolTip="Export the vendor drivers shown here (never Microsoft's) from this PC into a pack in the 'drivers' folder. Needs Windows 10 or later on this PC, and drivers made for newer Windows may not work on Windows 7." />
+                    <Button x:Name="ButtonClose" Content="Close" Margin="5" MinWidth="60" IsCancel="True" Style="{DynamicResource AccentButtonStyle}" />
+                </StackPanel>
             </Grid>
         </Grid>
     </Border>

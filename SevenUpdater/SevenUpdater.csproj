@@ -114,6 +114,7 @@
     <None Include="CommandQueue.cs-" />
     <Compile Include="DismHelper.cs" />
     <Compile Include="DriverInventory.cs" />
+    <Compile Include="DriverPuller.cs" />
     <Compile Include="InstalledDriversWindow.xaml.cs">
       <DependentUpon>InstalledDriversWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
