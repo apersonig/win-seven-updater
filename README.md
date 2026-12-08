@@ -1,4 +1,4 @@
-![image](https://github.com/user-attachments/assets/fe2e27e5-dfc8-45aa-a181-ee9647208002)
+﻿![image](https://github.com/user-attachments/assets/fe2e27e5-dfc8-45aa-a181-ee9647208002)
 
 # Seven Updater
 
@@ -30,6 +30,9 @@ updates\UpdatePack7R2-*.exe    Update pack(s); the newest version is used
 drivers\*.7z|*.zip|*.rar       Driver packs shown in the "Drivers" list
 acpi\WIN7_A5_FIX_ACPI.7z       Modded acpi.sys (optional)
 ```
+
+When you press **Start**, missing `7za.exe`, `UpdatePack7R2+.exe`, `oscdimg.exe` (copied from the Windows ADK,
+which is installed first if needed, after asking) and the modded `acpi.sys` are downloaded automatically.
 
 ## Notes
 

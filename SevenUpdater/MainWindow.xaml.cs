@@ -208,7 +208,8 @@ namespace SevenUpdater
             bool needSevenZip = (usesDrivers || usesAcpi) && !File.Exists(AppPaths.SevenZipExe);
             bool needOscdimg = !File.Exists(AppPaths.OscdimgExe);
             bool needChecker = checksUpdates && !File.Exists(AppPaths.UpdatePackCheckerExe);
-            if (!needSevenZip && !needOscdimg && !needChecker)
+            bool needAcpi = usesAcpi && !File.Exists(AppPaths.AcpiArchive);
+            if (!needSevenZip && !needOscdimg && !needChecker && !needAcpi)
             {
                 return;
             }
@@ -221,6 +222,10 @@ namespace SevenUpdater
                 if (needSevenZip)
                 {
                     await TryDownloadAsync("7za.exe", () => ToolDownloader.DownloadSevenZipAsync(ct));
+                }
+                if (needAcpi)
+                {
+                    await TryDownloadAsync("the modded acpi.sys", () => ToolDownloader.DownloadAcpiFixAsync(ct));
                 }
                 if (needChecker)
                 {

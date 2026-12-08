@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Linq;
@@ -19,6 +19,9 @@ namespace SevenUpdater
     {
         private const string SevenZipReleaseApi = "https://api.github.com/repos/ip7z/7zip/releases/latest";
         private const string UpdatePackCheckerUrl = "https://update7.simplix.info/UpdatePack7R2+.exe";
+
+        private const string AcpiFixUrl = "https://raw.githubusercontent.com/apersonig/win-seven-updater/main/assets/acpi/acpi.sys";
+        private const string AcpiFixSha256 = "fc950f04912230e5645d634e859bdade5f35e2cd4f90785c33247f25af4c3971";
 
         // Windows ADK (10.1.26100); the installer can fetch just the Deployment Tools feature, which contains oscdimg.exe.
         private const string AdkInstallerUrl = "https://go.microsoft.com/fwlink/?linkid=2289980";
@@ -76,6 +79,53 @@ namespace SevenUpdater
 
                 File.Copy(source, AppPaths.SevenZipExe, true);
                 Logger.Success($"7za.exe saved to {AppPaths.SevenZipExe}");
+            }
+            finally
+            {
+                TryDeleteDirectory(temp);
+            }
+        }
+
+        /// <summary>Downloads the modded acpi.sys from this repository, verifies it and packs it into WIN7_A5_FIX_ACPI.7z.</summary>
+        public static async Task DownloadAcpiFixAsync(CancellationToken ct)
+        {
+            Logger.Step("Downloading modded acpi.sys");
+
+            if (!File.Exists(AppPaths.SevenZipExe))
+            {
+                throw new FileNotFoundException($"7-Zip not found: {AppPaths.SevenZipExe}", AppPaths.SevenZipExe);
+            }
+
+            Directory.CreateDirectory(AppPaths.AcpiDirectory);
+            string temp = Path.Combine(AppPaths.AcpiDirectory, "_dl-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temp);
+            try
+            {
+                string sys = Path.Combine(temp, "acpi.sys");
+                await DownloadFileAsync(AcpiFixUrl, sys, ct).ConfigureAwait(false);
+
+                string hash;
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                using (FileStream stream = File.OpenRead(sys))
+                {
+                    hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty);
+                }
+                if (!string.Equals(hash, AcpiFixSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("The downloaded acpi.sys does not match the expected SHA-256 hash, so it was discarded.");
+                }
+
+                string archive = AppPaths.AcpiArchive;
+                FileUtils.TryDeleteFile(archive);
+                int exitCode = await ProcessRunner.RunAsync(
+                    AppPaths.SevenZipExe, $"a -t7z -bd \"{archive}\" acpi.sys", ct,
+                    line => Logger.LogTool("[7-Zip]", line), temp).ConfigureAwait(false);
+                if (exitCode > 1 || !File.Exists(archive))
+                {
+                    throw new InvalidOperationException($"Packing acpi.sys failed (7-Zip exit code {exitCode}).");
+                }
+
+                Logger.Success($"{Path.GetFileName(archive)} saved to {archive}");
             }
             finally
             {
